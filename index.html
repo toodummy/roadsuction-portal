@@ -311,7 +311,7 @@ function worldTick(dt){const d=dist||0,ap=wInit?1-Math.exp(-dt*.5):1,ap2=wInit?1
  CLM.opacity=.25+WX.cloud*.6;CLM.color.setScalar(.05+.95*day).lerp(_t1.set(0x777e88),WX.rain*.6);for(const c of CLOUDS)c.position.x+=dt*3;
  const nl=Math.max(night,WX.fog*.25,WX.rain*.35*(1-day*.5));for(const m of BMAT)m.emissiveIntensity=night*.9;for(const m of MURM)m.emissiveIntensity=night*.32;for(const m of [...BMAT,ground.material,shM,railM,mtnM,PMt.pole,PMt.wall,PMt.rock,dashM,edgeM])m.envMapIntensity=.015+.985*day;PMt.bulb.emissiveIntensity=night*2;nightBoost(1+night*4);dashM.emissive.setHex(0xffffff);dashM.emissiveIntensity=night*.12;for(const L of LAMPS){L.pool.material.opacity=night*.32;if(L.g.position.z>-d+30)L.g.position.z-=LSP*LAMPS.length;}LBM.emissiveIntensity=night*2.5;const nn=Math.max(night,1-gb);ACC1.emissiveIntensity=ACC2.emissiveIntensity=.7+nn*2.4;for(const m of SIGNM)m.color.setScalar(.4+1.1*nn);for(const h of HOLOB){h.m.material.opacity=(.25+.5*nn)*(.85+.15*Math.sin(performance.now()/180+h.ph));if(h.g.position.z>-d+30){h.g.position.z-=HOLOSP;h.place()}}edgeM.emissive.setHex(0x00e5ff);edgeM.emissiveIntensity=.05+(1-day)*.6;ugM.opacity=0;
  if(HEAD)HEAD.intensity=nl*70;if(FLB)FLB.material.emissiveIntensity=.6+nl*4;
- if(typeof paint!=='undefined'){paint.envMapIntensity=.12+1.28*day;glassM.envMapIntensity=.4+1.6*gb}
+ if(typeof paint!=='undefined'){paint.envMapIntensity=.4+1.0*day;glassM.envMapIntensity=.7+1.3*gb}
  SKY.position.copy(CAM.position);
  // props recycle
  const cz=-d;for(const p of PROPS)if(p.g.position.z>cz+30)propSet(p,p.g.position.z-PSPAN);
@@ -356,51 +356,99 @@ function puff(x,y,z,dx,dy,dz,sp,big){const p=PF[pfi=(pfi+1)%PFN];const v=(big?4.
 function puffTick(dt){const e=Math.sin((TOD-.25)*Math.PI*2);PFU.lk.value=.45+.55*Math.max(0,Math.min(1,(e+.1)/.3));PFU.px.value=R.getPixelRatio();
  for(let i=0;i<PFN;i++){const p=PF[i];if(p.l<=0){PFA[i]=0;PFP[i*3+1]=-999;continue}p.l-=dt;const f=1-Math.max(0,p.l/p.L);p.x+=p.vx*dt;p.y+=p.vy*dt+dt*.4;p.z+=p.vz*dt;const k=Math.pow(.15,dt);p.vx*=k;p.vy*=k;p.vz*=k;PFP[i*3]=p.x;PFP[i*3+1]=p.y;PFP[i*3+2]=p.z;PFS[i]=(p.s0+(p.s1-p.s0)*Math.sqrt(f));PFA[i]=(1-f)*(f<.1?f*10:1)*(COVER?.7:.4)}
  pfg.attributes.position.needsUpdate=pfg.attributes.sz.needsUpdate=pfg.attributes.al.needsUpdate=true}
-// ---- CAR (ROADSUCTION original hover hot-rod; not modelled on any real car)
+// ---- CAR (ROADSUCTION original "VANTA GT" procedural supercar; not modelled on any real car or brand)
 let FLB=null,RLB=null;const CAR=new THREE.Group(),BODY=new THREE.Group();CAR.add(BODY);S.add(CAR);
-const paint=new THREE.MeshPhysicalMaterial({color:0x5b6068,metalness:.95,roughness:.28,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.4});const RIM={value:.12};paint.onBeforeCompile=sh=>{sh.uniforms.rimK=RIM;sh.fragmentShader='uniform float rimK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fr=1.0-abs(dot(normalize(vNormal),normalize(vViewPosition)));totalEmissiveRadiance+=vec3(0.15,0.75,1.0)*pow(fr,3.0)*rimK;}')};
-const glassM=new THREE.MeshPhysicalMaterial({color:0x05070c,metalness:.6,roughness:.04,clearcoat:1,envMapIntensity:2});
-const darkM=new THREE.MeshStandardMaterial({color:0x111216,metalness:.5,roughness:.5});
-{ // ROADSUCTION original "hover hot-rod": wedge nose, jet canopy + roll hoop, shark-fin spine, side pods, raked big rear wheels, twin thruster cans, tall wing
- const s=new THREE.Shape();s.moveTo(2.5,.24);s.lineTo(2.6,.34);s.quadraticCurveTo(2.6,.43,2.42,.45);s.lineTo(.95,.64);s.quadraticCurveTo(.7,.69,.45,.7);s.lineTo(-1.5,.72);s.quadraticCurveTo(-2.0,.74,-2.28,.96);s.lineTo(-2.42,.96);s.quadraticCurveTo(-2.5,.6,-2.38,.28);s.lineTo(-2.2,.2);s.lineTo(2.3,.2);s.closePath();
- const g=new THREE.ExtrudeGeometry(s,{depth:1.36,bevelEnabled:true,bevelSize:.18,bevelThickness:.22,bevelSegments:6,curveSegments:16});g.translate(0,0,-.68);g.computeVertexNormals();
- const b=new THREE.Mesh(g,paint);b.rotation.y=Math.PI/2;BODY.add(b);
- // jet canopy, pushed forward, with a roll hoop behind it
- const cab=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),glassM);cab.scale.set(.52,.38,1.2);cab.position.set(0,.84,-.25);BODY.add(cab);
- const hoop=new THREE.Mesh(new THREE.TorusGeometry(.5,.065,10,28,Math.PI),paint);hoop.position.set(0,.8,.78);hoop.scale.set(1,.95,1);BODY.add(hoop);
- // shark-fin spine from the hoop to the tail
- const fs=new THREE.Shape();fs.moveTo(0,0);fs.lineTo(1.65,0);fs.lineTo(1.82,.46);fs.quadraticCurveTo(1.0,.3,0,0);
- const fg=new THREE.ExtrudeGeometry(fs,{depth:.07,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2});fg.translate(0,0,-.035);
- const fin=new THREE.Mesh(fg,paint);fin.rotation.y=-Math.PI/2;fin.position.set(0,.88,.78);BODY.add(fin);
- const fe=box(.09,.03,1.5,ACC2);fe.position.set(0,1.12,1.65);fe.rotation.x=-.25;BODY.add(fe);
- // side pods with intakes + cyan stripes
- const podG=new THREE.CapsuleGeometry(.24,2.0,6,16);podG.rotateX(Math.PI/2);
- for(const x of[-1,1]){const pd=new THREE.Mesh(podG,paint);pd.position.set(x*1.0,.42,.3);BODY.add(pd);
-  const it=new THREE.Mesh(new THREE.CircleGeometry(.17,20),darkM);it.position.set(x*1.0,.42,-.97);it.rotation.y=Math.PI;BODY.add(it);
-  const sr=box(.03,.03,2.0,ACC1);sr.position.set(x*1.25,.5,.3);BODY.add(sr)}
- // headlights (round, chunky), splitter, diffuser, tail bar
- const hlM=new THREE.MeshStandardMaterial({color:0xf4f8ff,emissive:0xf4f8ff,emissiveIntensity:.6});const hlG=new THREE.CylinderGeometry(.12,.12,.1,20);hlG.rotateX(Math.PI/2);
- for(const x of[-1,1]){const h=new THREE.Mesh(hlG,hlM);h.position.set(x*.55,.42,-2.66);BODY.add(h);if(!FLB)FLB=h;const rim=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,6,20),darkM);rim.position.set(x*.55,.42,-2.7);BODY.add(rim)}
- RLB=box(1.4,.06,.05,new THREE.MeshStandardMaterial({color:0xff1a1a,emissive:0xff1a1a,emissiveIntensity:1.2}));RLB.position.set(0,.98,2.62);BODY.add(RLB);
- const spl=box(1.9,.05,.38,darkM);spl.position.set(0,.06,-2.55);BODY.add(spl);
- const diff=box(1.3,.14,.22,darkM);diff.position.set(0,.2,2.58);BODY.add(diff);
- // twin thruster cans out the back
- const canG=new THREE.CylinderGeometry(.22,.28,.62,22);canG.rotateX(Math.PI/2);const canM=new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.9,roughness:.3});
- const thrM=new THREE.MeshStandardMaterial({color:0x0a1a20,emissive:0x5fd0ff,emissiveIntensity:1.4});
- for(const x of[-1,1]){const c=new THREE.Mesh(canG,canM);c.position.set(x*.55,.56,2.5);BODY.add(c);const d=new THREE.Mesh(new THREE.CircleGeometry(.17,20),thrM);d.position.set(x*.55,.56,2.815);BODY.add(d);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.23,.03,8,22),ACC1);ring.position.set(x*.55,.56,2.8);BODY.add(ring)}
- // tall rear wing
- for(const x of[-1,1]){const po=box(.08,.42,.16,darkM);po.position.set(x*.6,1.12,2.15);BODY.add(po);const ep=box(.06,.34,.62,darkM);ep.position.set(x*1.17,1.3,2.22);BODY.add(ep)}
- const wg=box(2.3,.07,.52,paint);wg.position.set(0,1.36,2.22);wg.rotation.x=-.08;BODY.add(wg);const we=box(2.3,.03,.03,ACC2);we.position.set(0,1.41,1.97);BODY.add(we)}
+const paint=new THREE.MeshPhysicalMaterial({color:0x5b6068,metalness:.9,roughness:.3,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.4});const RIM={value:.12};paint.onBeforeCompile=sh=>{sh.uniforms.rimK=RIM;sh.fragmentShader='uniform float rimK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fr=1.0-abs(dot(normalize(vNormal),normalize(vViewPosition)));totalEmissiveRadiance+=vec3(0.15,0.75,1.0)*pow(fr,3.0)*rimK;}')};
+const glassM=new THREE.MeshPhysicalMaterial({color:0x080c12,metalness:.15,roughness:.04,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2});
+const darkM=new THREE.MeshStandardMaterial({color:0x0c0d10,metalness:.3,roughness:.6});
+const carbonM=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#16181c';x.fillRect(0,0,32,32);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#272a30':'#101216';x.fillRect(i*8,j*8,8,4);x.fillStyle=(i+j)%2?'#101216':'#272a30';x.fillRect(i*8,j*8+4,8,4)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshPhysicalMaterial({map:t,metalness:.5,roughness:.35,clearcoat:.8,clearcoatRoughness:.1})})();
+{ // VANTA GT: low wedge nose, front fenders above the hood, teardrop glass canopy, wide rear haunches, Kamm tail with LED bar, diffuser with twin gas thrusters
+ const mono=K=>{const n=K.length,X=K.map(k=>k[0]),Y=K.map(k=>k[1]),d=[],m=[];for(let i=0;i<n-1;i++)d.push((Y[i+1]-Y[i])/(X[i+1]-X[i]));m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],h=a*a+b*b;if(h>9){const t=3/Math.sqrt(h);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+  return z=>{if(z<=X[0])return Y[0];if(z>=X[n-1])return Y[n-1];let i=0;while(z>X[i+1])i++;const h=X[i+1]-X[i],t=(z-X[i])/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*Y[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*Y[i+1]+(t3-t2)*h*m[i+1]}};
+ const zF=-2.66,zR=2.64;
+ const Yt=mono([[zF,.4],[-2.45,.46],[-2.0,.55],[-1.3,.65],[-.85,.73],[-.6,.77],[1.0,.83],[1.6,.86],[2.3,.85],[zR,.8]]);
+ const FB=mono([[zF,0],[-2.3,.08],[-1.64,.29],[-1.0,.1],[-.35,.01],[.5,.04],[1.55,.14],[2.25,.06],[zR,.02]]);
+ const W=mono([[zF,.76],[-2.4,.92],[-1.95,1.01],[-1.64,1.05],[-1.15,1.02],[-.4,.97],[.4,.99],[1.0,1.07],[1.6,1.12],[2.15,1.09],[zR,1.0]]);
+ const Ym=mono([[zF,.3],[-1.5,.42],[0,.47],[1.5,.5],[zR,.52]]),Ylow=mono([[zF,.22],[-2,.23],[0,.25],[zR,.27]]),Yb=mono([[zF,.16],[-2,.14],[2,.15],[zR,.2]]);
+ const WH=[[.9,-1.64,.37,.30],[.95,1.6,.39,.36]];// x, z, radius, width
+ const arch=z=>{let y=-9,a=0;for(const [,wz,r] of WH){const R=r+.065,dz=z-wz;if(Math.abs(dz)<=R+1e-4){a=1;y=Math.max(y,r+Math.sqrt(Math.max(0,R*R-dz*dz)))}}return{y:Math.max(Ylow(z),y),a}};
+ const ef=z=>{const f=Math.max(0,.15-(z-zF))/.15,r=Math.max(0,.11-(zR-z))/.11,q=Math.max(f,r);return Math.sqrt(Math.max(0,1-q*q))};
+ const zs=[];for(let i=0;i<=104;i++)zs.push(zF+(zR-zF)*i/104);for(const [,wz,r] of WH){const R=r+.065;for(const s of[-1,1])zs.push(wz+s*R,wz+s*(R+.004),wz+s*(R-.01))}for(let i=1;i<8;i++){zs.push(zF+.15*i/8*i/8,zR-.11*i/8*i/8)}
+ zs.sort((a,b)=>a-b);for(let i=zs.length-1;i>0;i--)if(zs[i]-zs[i-1]<1e-4)zs.splice(i,1);
+ const V=(x,y)=>new THREE.Vector3(x,y,0),mir=h=>{const o=[];for(let i=0;i<h.length-1;i++)o.push(V(-h[i][0],h[i][1]));o.push(V(h[h.length-1][0],h[h.length-1][1]));for(let i=h.length-2;i>=0;i--)o.push(V(h[i][0],h[i][1]));return o};
+ const samp=(pts,n)=>new THREE.CatmullRomCurve3(pts,false,'centripetal').getPoints(n);
+ function loft(zz,sec,mat,close){const rows=zz.map(z=>{let r=sec(z);if(close){const e=ef(z),yc=(Yb(z)+Yt(z))/2;r=r.map(p=>[p[0]*e,yc+(p[1]-yc)*e])}return r}),n=rows[0].length,pos=[],uv=[],idx=[];
+  rows.forEach((r,i)=>{for(let j=0;j<n;j++){pos.push(r[j][0],r[j][1],zz[i]);uv.push((zz[i]-zF)/(zR-zF)*2,j/(n-1))}});
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;idx.push(a,b,a+1,a+1,b,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);BODY.add(m);return m}
+ const shell=z=>{const w=W(z),t=Yt(z),fb=FB(z),A=arch(z),ysh=t+fb-.05,y1=Math.min(Math.max(A.y+.035,Ym(z)),ysh-.06);
+  return[[w*.975,A.y],[w,y1],[w*.988,(y1+ysh)/2],[w*.94,ysh],[w*.8,t+fb],[w*.56,t+fb*.35+.005],[w*.28,t+.012],[0,t+.015]]};
+ const body=loft(zs,z=>samp(mir(shell(z)),42).map(p=>[p.x,p.y]),paint,true);
+ // dark wheel wells + underside (separate strip so the arch lip stays crisp)
+ const under=loft(zs,z=>{const w=W(z),A=arch(z),xi=A.a?.6:w*.95,yb=Yb(z),h=[[w*.975,A.y],[xi,A.y],[xi,yb],[xi*.5,yb],[0,yb]];const o=[];for(const p of h)o.push(p);for(let i=h.length-2;i>=0;i--)o.push([-h[i][0],h[i][1]]);return o},darkM,true);
+ // glass canopy + painted roof panel
+ const zA=-.98,zC=1.3,Yr=mono([[zA,.7],[-.62,.97],[-.2,1.12],[.2,1.15],[.6,1.11],[1.0,.98],[zC,.84]]),Wc=mono([[zA,.8],[-.3,.7],[.3,.68],[.9,.6],[zC,.48]]);
+ const cz=[];for(let i=0;i<=40;i++)cz.push(zA+(zC-zA)*i/40);
+ const canS=(z,n)=>{const b=Yt(z)+FB(z)*.3-.05,tp=Math.max(b+.002,Yr(z)),h=tp-b,w=Wc(z);return samp(mir([[w,b],[w*.975,b+.35*h],[w*.86,b+.78*h],[w*.55,tp-.012*Math.min(1,h*5)],[0,tp]]),n).map(p=>[p.x,p.y])};
+ loft(cz,z=>canS(z,28),glassM,false);
+ const rz=[];for(let i=0;i<=28;i++)rz.push(-.44+1.36*i/28);loft(rz,z=>{const r=canS(z,28);return r.slice(6,23).map(p=>[p[0]*1.004,p[1]+.007])},paint,false);
+ // surface helpers
+ const rc=new THREE.Raycaster();BODY.updateMatrixWorld(true);
+ const hit=(o,d,m=[body,under])=>{rc.set(new THREE.Vector3(...o),new THREE.Vector3(...d).normalize());const h=rc.intersectObjects(m,false)[0];return h?{p:h.point,n:h.face.normal}:null};
+ const strip=(pts,rad,mat,off=.012)=>{const c=pts.filter(Boolean).map(h=>h.p.clone().addScaledVector(h.n,off));if(c.length<2)return null;const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c),Math.max(8,c.length*4),rad,6,false),mat);BODY.add(m);return m};
+ // LED headlights: slim swept strips + twin projectors in a smoked housing
+ const hlM=new THREE.MeshStandardMaterial({color:0xf4f8ff,emissive:0xeaf4ff,emissiveIntensity:.6});const smoke=new THREE.MeshPhysicalMaterial({color:0x06080b,metalness:.3,roughness:.08,clearcoat:1,envMapIntensity:1.5});
+ for(const s of[-1,1]){const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(hit([s*(.34+.48*t),.405+.075*t*t,-4],[0,0,1]))}
+  const hous=[];for(let i=0;i<=8;i++){const t=i/8;hous.push(hit([s*(.36+.44*t),.37+.06*t*t,-4],[0,0,1]))}strip(hous,.045,smoke,.006);
+  const L=strip(pts,.017,hlM,.03);if(!FLB)FLB=L;
+  for(const k of[.45,.66]){const h=hit([s*k,.375,-4],[0,0,1]);if(h){const pj=new THREE.Mesh(new THREE.SphereGeometry(.03,12,8),hlM);pj.position.copy(h.p).addScaledVector(h.n,.035);BODY.add(pj)}}}
+ // front: dark intake, carbon splitter with a cyan edge
+ {const h=hit([0,.27,-4],[0,0,1]);const g=new THREE.CapsuleGeometry(.07,1.0,4,12);g.rotateZ(Math.PI/2);const gr=new THREE.Mesh(g,darkM);gr.scale.set(1,1,.6);gr.position.set(0,.27,h.p.z+.03);BODY.add(gr);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(1.4,.025,.3),darkM);sp.position.set(0,.135,h.p.z+.17);BODY.add(sp)}
+ // hood: twin dark vents
+ for(const s of[-1,1]){const h=hit([s*.3,3,-1.95],[0,-1,0]);if(h){const v=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.34,4,10),darkM);v.rotation.x=Math.PI/2;v.scale.set(1.6,1,.35);v.position.copy(h.p).addScaledVector(h.n,-.004);v.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),h.n));BODY.add(v)}}
+ // side: intake scoops ahead of the rear wheels, cyan sill line, mirrors
+ for(const s of[-1,1]){const h=hit([s*3,.5,.72],[-s,0,0]);if(h){const sc=new THREE.Mesh(new THREE.SphereGeometry(1,14,8),darkM);sc.scale.set(.045,.085,.26);sc.position.copy(h.p).addScaledVector(h.n,-.012);sc.rotation.z=s*.12;BODY.add(sc)}
+  const ln=[];for(let i=0;i<=10;i++)ln.push(hit([s*3,.3,-1.02+2.0*i/10],[-s,0,0]));strip(ln,.009,ACC1,.004);
+  const mx=Wc(-.5)+.1,my=Yt(-.5)+FB(-.5)*.3+.12;const mr=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),paint);mr.scale.set(.1,.055,.12);mr.position.set(s*mx,my,-.52);BODY.add(mr);
+  const st=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,.05),darkM);st.position.set(s*(mx-.08),my-.02,-.5);BODY.add(st)}
+ // rear: full-width LED bar, diffuser fins, twin integrated gas thrusters, subtle ducktail wing
+ {const pts=[];for(let i=0;i<=16;i++)pts.push(hit([-.92+1.84*i/16,.66,4],[0,0,-1]));RLB=strip(pts,.03,new THREE.MeshStandardMaterial({color:0xff1a1a,emissive:0xff1a1a,emissiveIntensity:1.2}),.01);
+  const tz=hit([0,.36,4],[0,0,-1]).p.z;
+  {const g=new THREE.CapsuleGeometry(.09,1.3,4,10);g.rotateZ(Math.PI/2);const rp=new THREE.Mesh(g,darkM);rp.scale.set(1,1,.5);rp.position.set(0,.47,tz+.0);BODY.add(rp)}
+  const df=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.5),carbonM);df.position.set(0,.17,tz-.2);df.rotation.x=-.12;BODY.add(df);
+  for(const x of[-.66,-.5,.5,.66]){const f=new THREE.Mesh(new THREE.BoxGeometry(.022,.15,.42),carbonM);f.position.set(x,.23,tz-.18);BODY.add(f)}
+  const canG=new THREE.CylinderGeometry(.12,.13,.3,24,1,true);canG.rotateX(Math.PI/2);const canM=new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.95,roughness:.25,side:THREE.DoubleSide});
+  const thrM=new THREE.MeshStandardMaterial({color:0x0a1a20,emissive:0x5fd0ff,emissiveIntensity:.8}),ringM=new THREE.MeshStandardMaterial({color:0x0a1a20,emissive:0x5fd0ff,emissiveIntensity:1});
+  for(const x of[-.3,.3]){const c=new THREE.Mesh(canG,canM);c.position.set(x,.33,tz-.06);BODY.add(c);const d=new THREE.Mesh(new THREE.CircleGeometry(.1,24),thrM);d.position.set(x,.33,tz-.04);BODY.add(d);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.125,.008,6,28),ringM);ring.position.set(x,.33,tz+.09);BODY.add(ring)}
+  const af=new THREE.Shape();af.moveTo(0,0);af.quadraticCurveTo(.08,.05,.34,.02);af.lineTo(.34,0);af.quadraticCurveTo(.12,-.015,0,0);
+  const wg=new THREE.ExtrudeGeometry(af,{depth:1.76,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:1,curveSegments:8});wg.translate(0,0,-.88);
+  const wing=new THREE.Mesh(wg,carbonM);wing.rotation.y=-Math.PI/2;wing.position.set(0,1.0,2.16);BODY.add(wing);
+  for(const x of[-.55,.55]){const st=new THREE.Mesh(new THREE.BoxGeometry(.03,.14,.12),carbonM);st.position.set(x,.93,2.33);BODY.add(st)}
+  const we=new THREE.Mesh(new THREE.BoxGeometry(1.76,.008,.01),ACC1);we.position.set(0,1.024,2.5);BODY.add(we)}
+}
 const ugM=new THREE.MeshBasicMaterial({color:0xff2bd6,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false});
-const wheels=[];{const aero=new THREE.MeshPhysicalMaterial({color:0xb8bec8,metalness:1,roughness:.2,clearcoat:1});
- for(const [x,z,r,w] of[[-1.06,-1.5,.34,.28],[1.06,-1.5,.34,.28],[-1.12,1.45,.46,.42],[1.12,1.45,.46,.42]]){const tg=new THREE.CylinderGeometry(r,r,w,32);tg.rotateZ(Math.PI/2);const dg=new THREE.CylinderGeometry(r*.72,r*.72,w+.02,24);dg.rotateZ(Math.PI/2);
-  const wl=new THREE.Group();wl.add(new THREE.Mesh(tg,M(0x0c0c0c)));wl.add(new THREE.Mesh(dg,aero));const ring=new THREE.TorusGeometry(r*.72,.018,6,28);ring.rotateY(Math.PI/2);const rm=new THREE.Mesh(ring,ACC1);rm.position.x=(x>0?1:-1)*(w/2+.012);wl.add(rm);
-  for(let k=0;k<3;k++){const sp=box(.04,r*1.4,.12,darkM);sp.rotation.x=k*Math.PI/3;sp.position.x=(x>0?1:-1)*(w/2+.005);wl.add(sp)}wl.position.set(x,r,z);BODY.add(wl);wheels.push(wl);
-  const arch=new THREE.Mesh(new THREE.TorusGeometry(r+.1,.085,8,22,Math.PI),paint);arch.rotation.y=Math.PI/2;arch.position.set(x*(x>0?1.0:1.0),r,z);arch.scale.set(1,1,(w/2+.04)/.085);BODY.add(arch)}}
+const WHL=[[.9,-1.64,.37,.30],[.95,1.6,.39,.36]],wheels=[];{const tireM=new THREE.MeshStandardMaterial({color:0x111214,roughness:.88,metalness:0}),rimM=new THREE.MeshPhysicalMaterial({color:0x2b2e34,metalness:1,roughness:.22,clearcoat:1,clearcoatRoughness:.08}),lipM=new THREE.MeshStandardMaterial({color:0xd4d8de,metalness:1,roughness:.12}),discM=new THREE.MeshStandardMaterial({color:0x6c7076,metalness:.9,roughness:.45}),calM=new THREE.MeshStandardMaterial({color:0x0b9fc0,emissive:0x00c8ff,emissiveIntensity:.25,metalness:.4,roughness:.35});
+ const merge=gs=>{let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of gs){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count}const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));return r};
+ for(const [x0,z,r,w] of WHL)for(const s of[-1,1]){const x=s*x0,wl=new THREE.Group();
+  const pr=[[r*.7,-w/2],[r*.93,-w/2],[r*.985,-w/2+.03],[r,-w/2+.07],[r,w/2-.07],[r*.985,w/2-.03],[r*.93,w/2],[r*.7,w/2]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const tg=new THREE.LatheGeometry(pr,40);tg.rotateZ(Math.PI/2);wl.add(new THREE.Mesh(tg,tireM));
+  const fx=s*(w/2-.02);// outer face
+  const barrel=new THREE.CylinderGeometry(r*.7,r*.7,w-.02,32,1,true);barrel.rotateZ(Math.PI/2);wl.add(new THREE.Mesh(barrel,rimM));
+  const lip=new THREE.TorusGeometry(r*.69,.014,6,36);lip.rotateY(Math.PI/2);const lm=new THREE.Mesh(lip,lipM);lm.position.x=fx;wl.add(lm);
+  const dk=new THREE.CylinderGeometry(r*.56,r*.56,.025,28);dk.rotateZ(Math.PI/2);const dm=new THREE.Mesh(dk,discM);dm.position.x=s*(w/2-.13);wl.add(dm);
+  const sg=[];for(let k=0;k<10;k++){const a=(Math.floor(k/2)*2*Math.PI/5)+(k%2?.13:-.13),g=new THREE.BoxGeometry(.03,r*.58,.034);g.translate(0,r*.38,0);g.rotateX(a);g.translate(fx-s*.03,0,0);sg.push(g.toNonIndexed())}
+  wl.add(new THREE.Mesh(merge(sg),rimM));
+  const hb=new THREE.CylinderGeometry(r*.17,r*.2,.06,20);hb.rotateZ(Math.PI/2);const hm=new THREE.Mesh(hb,rimM);hm.position.x=fx-s*.03;wl.add(hm);
+  const cap=new THREE.Mesh(new THREE.CircleGeometry(r*.07,16),ACC1);cap.rotation.y=s*Math.PI/2;cap.position.x=fx+s*.002;wl.add(cap);
+  wl.position.set(x,r,z);BODY.add(wl);wheels.push(wl);
+  const cg=new THREE.TorusGeometry(r*.5,.045,8,12,.9);cg.rotateY(Math.PI/2);const cl=new THREE.Mesh(cg,calM);cl.position.set(x+s*(w/2-.1),r,z);cl.rotation.x=-.9;BODY.add(cl)}}
 // thruster nozzles on all sides
 const NZ=[],nzG=new THREE.CylinderGeometry(.06,.1,.14,14),Yv=new THREE.Vector3(0,1,0);
-const NDEF={under:[[-.7,.08,-1.0],[.7,.08,-1.0],[-.7,.08,1.0],[.7,.08,1.0]],rear:[[-.55,.56,2.86],[.55,.56,2.86]],front:[[-.6,.24,-2.72],[.6,.24,-2.72]],left:[[-1.3,.42,-.6],[-1.3,.42,.9]],right:[[1.3,.42,-.6],[1.3,.42,.9]],top:[[0,1.3,1.6],[0,1.44,2.3]]};
+const NDEF={under:[[-.7,.08,-1.0],[.7,.08,-1.0],[-.7,.08,1.0],[.7,.08,1.0]],rear:[[-.3,.33,2.72],[.3,.33,2.72]],front:[[-.42,.2,-2.62],[.42,.2,-2.62]],left:[[-1.0,.36,-.62],[-1.06,.5,.72]],right:[[1.0,.36,-.62],[1.06,.5,.72]],top:[[0,1.17,.25],[0,.9,1.75]]};
 const DIR={under:[0,-1,0],rear:[0,0,1],front:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,0]};
 const FIRE={};for(const k in NDEF){FIRE[k]=0;const d=new THREE.Vector3(...DIR[k]);for(const p of NDEF[k]){const m=new THREE.Mesh(nzG,new THREE.MeshStandardMaterial({color:0x2a2a2a,emissive:0xff8a3a,emissiveIntensity:0,metalness:.8,roughness:.4}));m.position.set(...p);m.quaternion.setFromUnitVectors(Yv,d);BODY.add(m);NZ.push({m,k,d})}}
 const glow=new THREE.PointLight(0xffa060,0,6);glow.position.set(0,0,0);CAR.add(glow);
@@ -1132,7 +1180,7 @@ function update(dt){
  // car transform
  CAR.position.set(P.x,P.y,-dist);trickQ(P.pitch,P.roll+P.bank,BODY.quaternion);BODY.rotation.y=P.spinA||0;
  const sp=curSpeed();for(const w of wheels)w.rotation.x-=sp*dt/.38;
- let fsum=0;for(const k in FIRE){FIRE[k]=Math.max(0,FIRE[k]-dt);fsum+=FIRE[k]}for(const z of NZ)z.m.material.emissiveIntensity=FIRE[z.k]>0?.9:0;glow.intensity=Math.min(1.5,fsum*6);
+ let fsum=0;for(const k in FIRE){FIRE[k]=Math.max(0,FIRE[k]-dt);fsum+=FIRE[k]}for(const z of NZ){const on=FIRE[z.k]>0;z.m.material.emissiveIntensity=on?.9:0;z.m.visible=on||COVER}glow.intensity=Math.min(1.5,fsum*6);
  // scroll road + buildings
  for(const r of RC){if(r.position.z>-dist+RL*1.5)r.position.z-=RC.length*RL;r.visible=!onGap(r.position.z)}
  for(const b of BLD)if(b.position.z>-dist+40)b.position.z-=560;
