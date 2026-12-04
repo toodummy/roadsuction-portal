@@ -1,4 +1,4 @@
-// VANTA GT car screenshots (close-up 3/4 front at night, side, gameplay). One Chromium.
+// VANTA GT car screenshots (3/4 front night, side, 3/4 front day, 3/4 rear, gameplay). One Chromium.
 // Usage: node tests/carshots.js <outdir> [W H] [prefix]
 const {chromium}=require(process.env.PW||'/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const fs=require('fs');
@@ -98,6 +98,15 @@ const VCLOCK=()=>{let vt=0;const q=[];let tid=1;const timers=new Map();
   await X(`P.x=0;P.y=0;upright();CAR.position.set(0,0,-dist);
     CAM.position.set(-7.2,1.0,-dist-.1);CAM.lookAt(0,.6,-dist-.1);CAM.fov=40;CAM.updateProjectionMatrix();renderFrame();`);
   await shot(PFX+'side');
+  // 2b) front 3/4 and rear 3/4, daylight showroom angles
+  await X(SET(2100,.62,'clear'));
+  await run(20);
+  await X(hide+`P.x=0;P.y=0;upright();CAR.position.set(0,0,-dist);
+    CAM.position.set(-4.4,1.35,-dist-5.6);CAM.lookAt(0,.5,-dist-.2);CAM.fov=38;CAM.updateProjectionMatrix();renderFrame();`);
+  await shot(PFX+'front-day');
+  await X(`P.x=0;P.y=0;upright();CAR.position.set(0,0,-dist);
+    CAM.position.set(4.6,1.5,-dist+5.8);CAM.lookAt(0,.55,-dist+.2);CAM.fov=38;CAM.updateProjectionMatrix();renderFrame();`);
+  await shot(PFX+'rear');
   // 3) gameplay, chase cam, city night with thrust
   await X(show+SET(600,.25,'clear')+`window.__noThr=0;`);
   await run(30);
