@@ -490,7 +490,7 @@ let CARMODEL='loading';const PROC=[...BODY.children];
 (async()=>{try{
  const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);
  const dl=new DRACOLoader();dl.setDecoderPath('./addons/libs/draco/gltf/');dl.setDecoderConfig({type:'wasm'});
- const ld=new GLTFLoader();ld.setDRACOLoader(dl);const gltf=await ld.loadAsync('./models/vanta_gt.glb');dl.dispose();
+ const ld=new GLTFLoader();ld.setDRACOLoader(dl);let gltf=null;for(const f of ['vanta_ai','vanta_gt']){try{gltf=await ld.loadAsync('./models/'+f+'.glb');window.__CARFILE=f;break}catch(e){console.warn('car glb fail',f,e&&e.message)}}dl.dispose();if(!gltf)throw new Error('no car glb');
  const P_=(o)=>new THREE.MeshPhysicalMaterial(o),S_=(o)=>new THREE.MeshStandardMaterial(o);
  const hl=S_({color:0xf4f8ff,emissive:0xeaf4ff,emissiveIntensity:.6});
  const MM={Paint:paint,Glass:glassM,Trim:P_({color:0x0b0c0e,metalness:.4,roughness:.3,clearcoat:.6,clearcoatRoughness:.1}),Matte:S_({color:0x060708,metalness:.1,roughness:.8,side:THREE.DoubleSide}),
@@ -505,7 +505,7 @@ let CARMODEL='loading';const PROC=[...BODY.children];
  root.traverse(o=>{if(/^wheel_(FL|FR|RL|RR)$/.test(o.name))nw.push(o)});
  if(nw.length!==4||tris<1000)throw new Error('bad car model');
  for(const o of PROC)o.visible=false;BODY.add(root);wheels.length=0;wheels.push(...nw);if(hlMesh)FLB=hlMesh;
- window.__CAR={tris:Math.round(tris)};CARMODEL='ok';
+ window.__CAR={tris:Math.round(tris),file:window.__CARFILE};CARMODEL='ok';
 }catch(e){CARMODEL='fail';console.warn('car model fallback:',e&&e.message)}})();
 // thruster nozzles on all sides
 const NZ=[],nzG=new THREE.CylinderGeometry(.06,.1,.14,14),Yv=new THREE.Vector3(0,1,0);

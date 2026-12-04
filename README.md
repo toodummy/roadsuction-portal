@@ -52,3 +52,8 @@ python3 build.py && node tests/run.js           # mock SDKs: tests/mock-sdks.js
 - The game loads the GLB with GLTFLoader and DRACOLoader. The wasm decoder is bundled in `addons/libs/draco/gltf/` (three.js r160; Draco is Apache-2.0).
 - Materials are remapped by name. `Paint` is the shared clearcoat material that the shop skins recolor. Wheels `wheel_FL/FR/RL/RR` spin around their hubs.
 - If loading fails, the procedural car in `index.html` stays visible as the fallback.
+
+### AI-generated default car (`models/vanta_ai.glb`)
+- Shape generated from the original concept render with Tencent Hunyuan3D-2 (HF Space), then cleaned in Blender with `blender/ai/stageA.py` (orient/scale/decimate) and `blender/ai/stageB.py` (material zones, wheel_FL/FR/RL/RR split with hub origins, clean rear fascia), exported by `blender/ai/exp.py` (Draco, ~88k tris, ~270 KB).
+- Loaded first; if it fails, the game falls back to `models/vanta_gt.glb`, then to the procedural car. Paint follows shop skins.
+- License: Tencent Hunyuan 3D 2.0 Community License — see `assets/CREDITS.md` (note the EU/UK/South Korea territory exclusion).
