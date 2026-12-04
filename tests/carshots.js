@@ -28,6 +28,7 @@ const VCLOCK=()=>{let vt=0;const q=[];let tid=1;const timers=new Map();
   }catch(e){}});
   await p.goto('http://127.0.0.1:8096/index.html?portal=none',{waitUntil:'domcontentloaded',timeout:120000});
   await p.waitForFunction(()=>window.__rd&&document.getElementById('go'),null,{timeout:60000});
+  for(let i=0;i<180;i++){if(await p.evaluate(()=>__rd.x('CARMODEL'))!=='loading')break;await p.waitForTimeout(500)}console.log('carmodel',await p.evaluate(()=>__rd.x('CARMODEL')));
   await p.evaluate(()=>{
     const s=document.createElement('style');
     s.textContent=`#trl,#cap{display:none!important}#tc,#tb{display:none!important}#pop,#ann,#big,#bint{display:none!important}`;
@@ -112,7 +113,7 @@ const VCLOCK=()=>{let vt=0;const q=[];let tid=1;const timers=new Map();
   await run(30);
   await X(cam(8.2,3.15,55,1.15,12));
   await shot(PFX+'gameplay');
-  await X(`window.__tri=(function(){let t=0,m=0;CAR.traverse(o=>{if(o.isMesh){m++;const g=o.geometry;t+=(g.index?g.index.count:g.attributes.position.count)/3}});return {tris:Math.round(t),meshes:m}})()`);const tri=await p.evaluate(()=>window.__tri);
+  await X(`window.__tri=(function(){let t=0,m=0;CAR.traverse(o=>{let v=true;for(let q=o;q;q=q.parent)if(!q.visible)v=false;if(o.isMesh&&v){m++;const g=o.geometry;t+=(g.index?g.index.count:g.attributes.position.count)/3}});return {tris:Math.round(t),meshes:m}})()`);const tri=await p.evaluate(()=>window.__tri);
   console.log('car',JSON.stringify(tri));
   console.log('errors',errs.length?errs.slice(0,8):'none');
   await b.close();

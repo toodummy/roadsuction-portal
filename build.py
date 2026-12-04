@@ -15,7 +15,7 @@ GAME_IDS = {'gd': os.environ.get('GD_GAME_ID', 'REPLACE_WITH_GD_GAME_ID'),
             'gamemonetize': os.environ.get('GM_GAME_ID', 'REPLACE_WITH_GM_GAME_ID')}
 CG_LB_KEY = os.environ.get('CG_LB_KEY', '')           # CrazyGames leaderboard encryption key (optional, invite-only feature)
 FILES = ['three.module.min.js']
-DIRS = ['addons']
+DIRS = ['addons', 'models']
 
 
 def build_index():

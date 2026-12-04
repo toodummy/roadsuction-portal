@@ -485,6 +485,28 @@ const wheels=[];{const tireM=new THREE.MeshStandardMaterial({color:0x121315,roug
 // soft contact shadow on the road under the car
 {const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.75)');g.addColorStop(1,'rgba(0,0,0,0)');x.setTransform(1,0,0,2,0,0);x.fillStyle=g;x.fillRect(0,0,64,64);
  const t=new THREE.CanvasTexture(c);CSH=new THREE.Mesh(new THREE.PlaneGeometry(2.7,6.2),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));CSH.rotation.x=-Math.PI/2;CSH.renderOrder=1;S.add(CSH)}
+// ---- Blender-built VANTA GT (models/vanta_gt.glb, Draco). The procedural car above stays as the automatic fallback.
+let CARMODEL='loading';const PROC=[...BODY.children];
+(async()=>{try{
+ const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);
+ const dl=new DRACOLoader();dl.setDecoderPath('./addons/libs/draco/gltf/');dl.setDecoderConfig({type:'wasm'});
+ const ld=new GLTFLoader();ld.setDRACOLoader(dl);const gltf=await ld.loadAsync('./models/vanta_gt.glb');dl.dispose();
+ const P_=(o)=>new THREE.MeshPhysicalMaterial(o),S_=(o)=>new THREE.MeshStandardMaterial(o);
+ const hl=S_({color:0xf4f8ff,emissive:0xeaf4ff,emissiveIntensity:.6});
+ const MM={Paint:paint,Glass:glassM,Trim:P_({color:0x0b0c0e,metalness:.4,roughness:.3,clearcoat:.6,clearcoatRoughness:.1}),Matte:S_({color:0x060708,metalness:.1,roughness:.8,side:THREE.DoubleSide}),
+  Carbon:P_({color:0x16181c,metalness:.35,roughness:.32,clearcoat:.8,clearcoatRoughness:.08}),Chrome:S_({color:0xf2f4f7,metalness:1,roughness:.06}),Rubber:S_({color:0x121315,roughness:.86,metalness:0}),
+  Rim:P_({color:0x8d939b,metalness:1,roughness:.2,clearcoat:1,clearcoatRoughness:.06}),RimDark:S_({color:0x17191c,metalness:.85,roughness:.35}),Disc:S_({color:0x7a7e84,metalness:.9,roughness:.38}),
+  Caliper:P_({color:0x10c8f0,emissive:0x00b8ff,emissiveIntensity:.18,metalness:.3,roughness:.3,clearcoat:1}),LightEmissive:hl,TailEmissive:S_({color:0xff1a1a,emissive:0xff1a1a,emissiveIntensity:1.2}),
+  ThrusterEmissive:S_({color:0x0a1a20,emissive:0x5fd0ff,emissiveIntensity:1}),Smoke:P_({color:0x05070a,metalness:.3,roughness:.06,clearcoat:1})};
+ glassM.side=THREE.DoubleSide;
+ const root=gltf.scene,nw=[];let tris=0,hlMesh=null;
+ root.traverse(o=>{if(!o.isMesh)return;const n=(o.material&&o.material.name)||'';o.material=MM[n]||MM.Trim;o.castShadow=!/Emissive|Matte|Glass|Smoke/.test(n);o.receiveShadow=false;
+  const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;if(o.material===hl&&!hlMesh)hlMesh=o});
+ root.traverse(o=>{if(/^wheel_(FL|FR|RL|RR)$/.test(o.name))nw.push(o)});
+ if(nw.length!==4||tris<1000)throw new Error('bad car model');
+ for(const o of PROC)o.visible=false;BODY.add(root);wheels.length=0;wheels.push(...nw);if(hlMesh)FLB=hlMesh;
+ window.__CAR={tris:Math.round(tris)};CARMODEL='ok';
+}catch(e){CARMODEL='fail';console.warn('car model fallback:',e&&e.message)}})();
 // thruster nozzles on all sides
 const NZ=[],nzG=new THREE.CylinderGeometry(.06,.1,.14,14),Yv=new THREE.Vector3(0,1,0);
 const NDEF={under:[[-.7,.08,-1.0],[.7,.08,-1.0],[-.7,.08,1.0],[.7,.08,1.0]],rear:[[-.3,.33,2.72],[.3,.33,2.72]],front:[[-.42,.2,-2.62],[.42,.2,-2.62]],left:[[-1.0,.36,-.62],[-1.06,.5,.72]],right:[[1.0,.36,-.62],[1.06,.5,.72]],top:[[0,1.17,.25],[0,.9,1.75]]};

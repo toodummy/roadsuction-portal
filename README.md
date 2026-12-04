@@ -43,3 +43,12 @@ python3 build.py && node tests/run.js           # mock SDKs: tests/mock-sdks.js
 
 ## Assets
 `assets/` holds covers and thumbnails made from real in-game renders (`tests/render_covers.js`, then `assets/make_assets.py`), plus `assets/metadata.md` (description and instructions).
+
+## Player car (VANTA GT, Blender)
+- `models/vanta_gt.glb`: original design made with the bpy scripts in `blender/` (`car.py` builds the model, `render.py` makes studio renders, `export.py` writes the game GLB). It has no third-party assets. Roughly 86k triangles, Draco-compressed, about 270 KB.
+- Rebuild it like this:
+  `blender -b -P blender/car.py -- --level 1 --game --out car_game.blend`
+  `blender -b car_game.blend -P blender/export.py -- models/vanta_gt.glb`
+- The game loads the GLB with GLTFLoader and DRACOLoader. The wasm decoder is bundled in `addons/libs/draco/gltf/` (three.js r160; Draco is Apache-2.0).
+- Materials are remapped by name. `Paint` is the shared clearcoat material that the shop skins recolor. Wheels `wheel_FL/FR/RL/RR` spin around their hubs.
+- If loading fails, the procedural car in `index.html` stays visible as the fallback.
