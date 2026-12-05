@@ -6,7 +6,7 @@
   `trellis-community/TRELLIS` (2026-12-05). TRELLIS code and model are released under the **MIT License**
   (https://github.com/microsoft/TRELLIS/blob/main/LICENSE); no territorial or usage restrictions on generated outputs.
   Raw output preview: `assets/screens/ai-raw-trellis.png`.
-- Cleanup in Blender 4.2 by this project (`blender/ai/stageT.py`, `stageBT.py`, `smoothT.py`, `expT.py`): orientation/scale,
+- Cleanup in Blender 4.2 by this project (`blender/ai/stageT.py`, `stageS.py`, `stageBT.py`, `smoothT.py`, `expT.py`): orientation/scale, X-symmetrize, smoothing, smudge cleanup,
   spike/shard removal, subdivision + decimation (~90k tris), wheel separation (wheel_FL/FR/RL/RR), LED tail bar, Draco + WebP export.
 
 ## Fallback car — `models/vanta_gt.glb`

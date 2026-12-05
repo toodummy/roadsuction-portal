@@ -55,6 +55,6 @@ python3 build.py && node tests/run.js           # mock SDKs: tests/mock-sdks.js
 
 ### AI-generated default car (`models/vanta_trellis.glb`)
 - Generated from three consistent concept views (front 3/4, side, rear 3/4) with Microsoft TRELLIS (MIT, HF Space `trellis-community/TRELLIS`, multi-image mode), textured.
-- Blender cleanup: `blender/ai/stageT.py` (orient/scale to 5.27 m, ground), `blender/ai/stageBT.py` (remove roof spike + hanging diffuser shards, wheel_FL/FR/RL/RR split with hub origins, LED tail bar), `blender/ai/smoothT.py` (subdivide + decimate to ~90k tris), exported by `blender/ai/expT.py` (Draco + WebP texture, ~650 KB).
+- Blender cleanup: `blender/ai/stageT.py` (orient/scale to 5.27 m, ground), `blender/ai/stageS.py` (mirror-symmetrize from the cleaner +X side, smooth the front splitter, light Laplacian smoothing, non-red dark/grey smudge faces -> glossy `Carbon`), `blender/ai/stageBT.py` (remove roof spike + hanging diffuser shards, wheel_FL/FR/RL/RR split with hub origins, LED tail bar), `blender/ai/smoothT.py` (subdivide + decimate to ~90k tris), exported by `blender/ai/expT.py` (Draco + WebP texture, ~650 KB).
 - In-game material `CarTex`: baked texture + clearcoat; a shader mask finds the red paint in the texture and re-tints it (default LAVA RED is evened out, other shop skins recolour it); white headlight pixels glow at night.
 - Fallbacks: `models/vanta_gt.glb` (Blender-built), then the procedural car.
