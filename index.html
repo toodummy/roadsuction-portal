@@ -490,7 +490,7 @@ let CARMODEL='loading';const PROC=[...BODY.children];
 (async()=>{try{
  const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);
  const dl=new DRACOLoader();dl.setDecoderPath('./addons/libs/draco/gltf/');dl.setDecoderConfig({type:'wasm'});
- const ld=new GLTFLoader();ld.setDRACOLoader(dl);let gltf=null;for(const f of ['vanta_ai','vanta_gt']){try{gltf=await ld.loadAsync('./models/'+f+'.glb');window.__CARFILE=f;break}catch(e){console.warn('car glb fail',f,e&&e.message)}}dl.dispose();if(!gltf)throw new Error('no car glb');
+ const ld=new GLTFLoader();ld.setDRACOLoader(dl);let gltf=null;for(const f of ['vanta_trellis','vanta_gt']){try{gltf=await ld.loadAsync('./models/'+f+'.glb');window.__CARFILE=f;break}catch(e){console.warn('car glb fail',f,e&&e.message)}}dl.dispose();if(!gltf)throw new Error('no car glb');
  const P_=(o)=>new THREE.MeshPhysicalMaterial(o),S_=(o)=>new THREE.MeshStandardMaterial(o);
  const hl=S_({color:0xf4f8ff,emissive:0xeaf4ff,emissiveIntensity:.6});
  const MM={Paint:paint,Glass:glassM,Trim:P_({color:0x0b0c0e,metalness:.4,roughness:.3,clearcoat:.6,clearcoatRoughness:.1}),Matte:S_({color:0x060708,metalness:.1,roughness:.8,side:THREE.DoubleSide}),
@@ -499,12 +499,15 @@ let CARMODEL='loading';const PROC=[...BODY.children];
   Caliper:P_({color:0x10c8f0,emissive:0x00b8ff,emissiveIntensity:.18,metalness:.3,roughness:.3,clearcoat:1}),LightEmissive:hl,TailEmissive:S_({color:0xff1a1a,emissive:0xff1a1a,emissiveIntensity:1.2}),
   ThrusterEmissive:S_({color:0x0a1a20,emissive:0x5fd0ff,emissiveIntensity:1}),Smoke:P_({color:0x05070a,metalness:.3,roughness:.06,clearcoat:1})};
  glassM.side=THREE.DoubleSide;
+ let TXM=null;const HK={value:.6};const TINT={col:{value:new THREE.Color(0xff2a0c)},on:{value:0}};const texCar=(map)=>{if(TXM)return TXM;map.anisotropy=8;TXM=P_({map,metalness:.25,roughness:.4,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.2});
+  TXM.onBeforeCompile=sh=>{sh.uniforms.tCol=TINT.col;sh.uniforms.tOn=TINT.on;sh.fragmentShader='uniform vec3 tCol;uniform float tOn;uniform float hK;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec3 c=diffuseColor.rgb;float m=smoothstep(.05,.18,c.r-max(c.g,c.b));float l=max(c.r,max(c.g,c.b));diffuseColor.rgb=mix(c,min(tCol*mix(1.,l*2.2,.3),vec3(1.)),m*tOn);hlm=smoothstep(.35,.6,l)*step(c.r,c.b*1.05)*(1.-smoothstep(.25,.5,(l-min(c.r,min(c.g,c.b)))/max(l,.001)));}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.9,.95,1.)*hlm*hK;').replace('void main() {','float hlm=0.;\nvoid main() {');sh.uniforms.hK=HK};
+  window.__tintCar=(s)=>{const TC={sunset:0xff6a00,matrix:0x00cc55,glitch:0xff2bd6};if(!s||s===SKINS.gunmetal){TINT.on.value=.85;TINT.col.value.set(0xc8121a)}else{TINT.on.value=1;TINT.col.value.set(s.tex?TC[s.tex]:s.col)}};window.__tintCar(SKINS[SAVE.skin]);return TXM};
  const root=gltf.scene,nw=[];let tris=0,hlMesh=null;
- root.traverse(o=>{if(!o.isMesh)return;const n=(o.material&&o.material.name)||'';o.material=MM[n]||MM.Trim;o.castShadow=!/Emissive|Matte|Glass|Smoke/.test(n);o.receiveShadow=false;
+ root.traverse(o=>{if(!o.isMesh)return;const n=(o.material&&o.material.name)||'';o.material=(n==='CarTex'&&o.material.map)?texCar(o.material.map):(MM[n]||MM.Trim);o.castShadow=!/Emissive|Matte|Glass|Smoke/.test(n);o.receiveShadow=false;
   const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;if(o.material===hl&&!hlMesh)hlMesh=o});
  root.traverse(o=>{if(/^wheel_(FL|FR|RL|RR)$/.test(o.name))nw.push(o)});
  if(nw.length!==4||tris<1000)throw new Error('bad car model');
- for(const o of PROC)o.visible=false;BODY.add(root);wheels.length=0;wheels.push(...nw);if(hlMesh)FLB=hlMesh;
+ for(const o of PROC)o.visible=false;BODY.add(root);wheels.length=0;wheels.push(...nw);if(hlMesh)FLB=hlMesh;else if(TXM)FLB={material:{set emissiveIntensity(v){HK.value=v*.5}}};
  window.__CAR={tris:Math.round(tris),file:window.__CARFILE};CARMODEL='ok';
 }catch(e){CARMODEL='fail';console.warn('car model fallback:',e&&e.message)}})();
 // thruster nozzles on all sides
@@ -693,7 +696,7 @@ function skinTex(kind){const c=document.createElement('canvas');c.width=c.height
  else{x.fillStyle='#1a1a2a';x.fillRect(0,0,256,256);const cols=['#ff2bd6','#00f0ff','#1a1a2a','#3a3a4a','#ffe600'];for(let i=0;i<80;i++){x.fillStyle=cols[Math.random()*5|0];x.fillRect(Math.random()*256|0,Math.random()*256|0,10+Math.random()*60|0,4+Math.random()*16|0)}}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.6,.6);return t}
 var STEX={};
-function applySkin(){const s=SKINS[SAVE.skin]||SKINS.gunmetal;if(s.tex){STEX[s.tex]=STEX[s.tex]||skinTex(s.tex);paint.map=STEX[s.tex];paint.color.set(0xffffff)}else{paint.map=null;paint.color.set(s.col)}paint.metalness=s.met;paint.roughness=s.ro;paint.needsUpdate=true;ugM.color.set(s.ug)}
+function applySkin(){const s=SKINS[SAVE.skin]||SKINS.gunmetal;if(s.tex){STEX[s.tex]=STEX[s.tex]||skinTex(s.tex);paint.map=STEX[s.tex];paint.color.set(0xffffff)}else{paint.map=null;paint.color.set(s.col)}paint.metalness=s.met;paint.roughness=s.ro;paint.needsUpdate=true;ugM.color.set(s.ug);if(window.__tintCar)window.__tintCar(s)}
 // ---- shared geometry/materials
 var coinG=new THREE.CylinderGeometry(.42,.42,.09,14);coinG.rotateX(Math.PI/2);
 var icoG=new THREE.IcosahedronGeometry(.5,0),torG=new THREE.TorusGeometry(.8,.05,6,24),pjG=new THREE.BoxGeometry(.12,.12,1.4),orbG=new THREE.SphereGeometry(.35,10,8),mineG=new THREE.CylinderGeometry(.5,.6,.25,12);
